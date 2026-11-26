@@ -1,0 +1,30 @@
+{
+  "name": "postvolley",
+  "version": "0.1.0",
+  "description": "Open source, self-hosted social auto-poster: Telegram, Facebook, Instagram, LinkedIn, X and more",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed-demo.js",
+    "test": "node --no-warnings --test test/*.test.js",
+    "build:web": "npm --prefix web install && npm --prefix web run build",
+    "seed:overflow": "node --no-warnings scripts/seed-overflow.js",
+    "seed:overflow:clear": "node --no-warnings scripts/seed-overflow.js clear",
+    "seed:history": "node --no-warnings scripts/seed-history.js",
+    "seed:history:clear": "node --no-warnings scripts/seed-history.js clear",
+    "fake": "node --no-warnings scripts/fake-platforms.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "AGPL-3.0-or-later",
+  "dependencies": {
+    "express": "^4.22.3",
+    "passport": "^0.7.0",
+    "passport-github2": "^0.1.12",
+    "passport-google-oauth20": "^2.0.0",
+    "passport-oauth2": "^1.8.0",
+    "sharp": "^0.35.5"
+  }
+}

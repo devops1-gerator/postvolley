@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128"><svg width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="pv" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#4338ca"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#pv)"/>
+  <!-- volleyball: ring + three curved seams -->
+  <g transform="translate(55 72)" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round">
+    <circle r="32"/>
+    <path id="s" d="M0 0 C 12 -5 18 -14 16 -27"/>
+    <use href="#s" transform="rotate(120)"/>
+    <use href="#s" transform="rotate(240)"/>
+  </g>
+  <!-- paper plane serving off the ball -->
+  <path d="M112 14 L80 34 L93 42 L99 58 Z" fill="#fff"/>
+  <path d="M93 42 L112 14 L100 49 Z" fill="#c7d2fe"/>
+
+</svg><text x="152" y="82" font-family="Inter, Helvetica, Arial, sans-serif" font-size="58" font-weight="800" fill="#4f46e5" letter-spacing="-1.5">Post<tspan fill="#0f172a">Volley</tspan></text></svg>

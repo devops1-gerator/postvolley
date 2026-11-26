@@ -1,0 +1,186 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: hsl(0, 0%, 98%);
+  --foreground: hsl(240 27.5862% 22.7451%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(240 27.5862% 22.7451%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(240 27.5862% 22.7451%);
+  --primary: hsl(251.9008 55.7604% 57.4510%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(249.3750 100% 93.7255%);
+  --secondary-foreground: hsl(249.3750 33.3333% 37.6471%);
+  --muted: hsl(240 50.0000% 96.0784%);
+  --muted-foreground: hsl(240 12.1951% 48.2353%);
+  --accent: hsl(218.4615 100.0000% 92.3529%);
+  --accent-foreground: hsl(240 27.5862% 22.7451%);
+  --destructive: hsl(350.1754 100% 66.4706%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --border: hsl(240 34.7826% 90.9804%);
+  --input: hsl(240 34.7826% 90.9804%);
+  --radius: 0.625rem;
+  --font-inter: 'Inter';
+  --ring: hsl(251.9008 55.7604% 57.4510%);
+  --chart-1: hsl(251.9008 55.7604% 57.4510%);
+  --chart-2: hsl(249.6429 94.9153% 76.8627%);
+  --chart-3: hsl(239.1781 82.0225% 65.0980%);
+  --chart-4: hsl(243.1579 93.0070% 71.9608%);
+  --chart-5: hsl(243.6522 47.3251% 47.6471%);
+  --sidebar: hsl(240 50.0000% 96.0784%);
+  --sidebar-foreground: hsl(240 27.5862% 22.7451%);
+  --sidebar-primary: hsl(251.9008 55.7604% 57.4510%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(218.4615 100.0000% 92.3529%);
+  --sidebar-accent-foreground: hsl(240 27.5862% 22.7451%);
+  --sidebar-border: hsl(240 34.7826% 90.9804%);
+  --sidebar-ring: hsl(251.9008 55.7604% 57.4510%);
+  --shadow-color: hsl(240 30% 25%);
+}
+
+.dark {
+  --background: hsl(240 26.8293% 8.0392%);
+  --foreground: hsl(240 48.7179% 92.3529%);
+  --card: hsl(240 27.7778% 14.1176%);
+  --card-foreground: hsl(240 48.7179% 92.3529%);
+  --popover: hsl(240 27.7778% 14.1176%);
+  --popover-foreground: hsl(240 48.7179% 92.3529%);
+  --primary: hsl(251.2500 100% 78.0392%);
+  --primary-foreground: hsl(240 26.8293% 8.0392%);
+  --secondary: hsl(242.8571 32.8125% 25.0980%);
+  --secondary-foreground: hsl(241.9672 100% 88.0392%);
+  --muted: hsl(240 33.3333% 20%);
+  --muted-foreground: hsl(240 20.2532% 69.0196%);
+  --accent: hsl(240 33.3333% 28.2353%);
+  --accent-foreground: hsl(240 48.7179% 92.3529%);
+  --destructive: hsl(350.1754 100% 66.4706%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --border: hsl(240 26.1538% 25.4902%);
+  --input: hsl(240 26.1538% 25.4902%);
+  --ring: hsl(251.2500 100% 78.0392%);
+  --chart-1: hsl(251.2500 100% 78.0392%);
+  --chart-2: hsl(230.4878 44.0860% 63.5294%);
+  --chart-3: hsl(206.7123 89.0244% 67.8431%);
+  --chart-4: hsl(174.2857 41.8327% 50.7843%);
+  --chart-5: hsl(325.5224 100.0000% 73.7255%);
+  --sidebar: hsl(240 27.7778% 14.1176%);
+  --sidebar-foreground: hsl(240 48.7179% 92.3529%);
+  --sidebar-primary: hsl(251.2500 100% 78.0392%);
+  --sidebar-primary-foreground: hsl(240 26.8293% 8.0392%);
+  --sidebar-accent: hsl(240 33.3333% 28.2353%);
+  --sidebar-accent-foreground: hsl(240 48.7179% 92.3529%);
+  --sidebar-border: hsl(240 26.1538% 25.4902%);
+  --sidebar-ring: hsl(251.2500 100% 78.0392%);
+  --shadow-color: hsl(240 30% 25%);
+
+}
+
+@theme inline {
+  --font-sans: var(--font-inter);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --animate-loader-tri-dots: loader-tri-dots 1s infinite;
+  --app-color-gray-500: #6b7280;
+  --app-color-warning-500: #f59e0b;
+  --app-color-pink-400: #f472b6;
+  --app-color-error-300: #fca5a5;
+  --app-color-error-400: #f87171;
+  --app-color-cyan-400: #22d3ee;
+  --app-color-success-400: #4ade80;
+  --app-color-primary: #6366f1;
+}
+
+@keyframes loader-tri-dots {
+
+  50%,
+  100% {
+    background-position: 100% 100%, 50% 0, 0 100%;
+  }
+}
+
+/* "Start Tour" sidebar button hover shimmer. Plain CSS (not a Tailwind @theme
+   token) so it doesn't depend on Tailwind's animate-* utility generation. */
+@keyframes tour-shimmer-sweep {
+  0% {
+    transform: translateX(-150%);
+  }
+
+  50% {
+    transform: translateX(150%);
+  }
+
+  100% {
+    transform: translateX(150%);
+  }
+}
+
+.tour-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.tour-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, hsl(0 0% 100% / 0.55) 50%, transparent 70%);
+  transform: translateX(-150%);
+  pointer-events: none;
+}
+
+.tour-shimmer:hover:not(:disabled)::after {
+  animation: tour-shimmer-sweep 1.2s ease-in-out infinite;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-family: var(--font-inter);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+/* postvolley additions */
+html, body, #root { min-height: 100%; }
+button { cursor: pointer; }

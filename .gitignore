@@ -1,0 +1,17 @@
+node_modules
+web/node_modules
+# dev data, converted images, backups: never committed
+/data/
+/backups/
+*.db
+*.db-*
+# secrets
+.env
+.env.local
+# built dashboard (the Docker build makes it)
+/public/
+*.log
+.DS_Store
+
+# stray SQLite files from running with DB_PATH=:memory: (it is a file name, not an in-memory db)
+/:memory:*

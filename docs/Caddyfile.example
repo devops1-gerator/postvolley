@@ -1,0 +1,51 @@
+# Example Caddy config: HTTPS in front of PostVolley (docker compose publishes it on 127.0.0.1:4100).
+# Use it with:  caddy run --config Caddyfile.example   (after changing the domain)
+# What is reachable from the internet:
+#   /r/*  /media/*  /health      public: tracked links, pictures Instagram fetches, health check
+#   /  /assets/*  /api/*         the dashboard. The page shows a sign-in screen; EVERY /api call needs a signed-in person
+#                                (password login -> cookie session); failed sign-ins are throttled per address
+#   anything else (e.g. /hooks)  hidden, 404
+postvolley.example.com {
+	encode zstd gzip
+
+	@robots path /robots.txt
+	handle @robots {
+		respond <<TXT
+			User-agent: *
+			Disallow: /
+			TXT 200
+	}
+
+	@public path /r/* /media/* /brand/* /health
+	handle @public {
+		reverse_proxy 127.0.0.1:4100
+	}
+
+	# data: never cached by the browser or anything in between
+	@api path /api/*
+	handle @api {
+		reverse_proxy 127.0.0.1:4100 {
+			header_down Cache-Control "no-store"
+		}
+	}
+
+	# the page itself and its files
+	@page path / /index.html /assets/* /logo.png /logo.svg /favicon.png
+	handle @page {
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		reverse_proxy 127.0.0.1:4100
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow, noarchive"
+	}
+}

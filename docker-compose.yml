@@ -1,0 +1,17 @@
+# One command:  docker compose up -d --build     then open http://localhost:4100 and create the owner account.
+services:
+  postvolley:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env          # optional: copy .env.example to .env to change settings
+        required: false
+    environment:
+      DB_PATH: /data/poster.db
+      PORT: "4100"
+    volumes:
+      - postvolley-data:/data   # database, converted images and the encryption key (secret.key): back this up
+    ports:
+      - "127.0.0.1:4100:4100"   # put Caddy/Nginx (HTTPS) in front to publish it; see docs/Caddyfile.example
+volumes:
+  postvolley-data:
