@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, ExternalLink, Plus, RefreshCw, Rss, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, MoreVertical, Plus, RefreshCw, Rss, Search, Settings2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTableShell } from "@/components/ui/data-table-shell";
+import { Switch } from "@/components/ui/switch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PlatformIcon } from "@/components/PlatformIcon";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { api, fmt } from "@/api";
 import type { Channel, FeedPreview, Source } from "@/types";
 import type { Ctx } from "@/App";
+
+type SourceResult = { newItems: number; queued: number };
 
 const INTERVALS = [[15, "15 minutes"], [30, "30 minutes"], [60, "1 hour"], [180, "3 hours"], [360, "6 hours"], [1440, "Once a day"]] as const;
 
@@ -51,7 +59,7 @@ function AddSource({ channels, onAdded }: { channels: Channel[]; onAdded: () => 
   const add = async () => {
     setSaving(true);
     try {
-      const r = await api("/sources", { body: { url: preview?.feedUrl || url, name, channelIds, intervalMin: +intervalMin, startWith: +startWith, keywords } });
+      const r = await api<{ result: SourceResult }>("/sources", { body: { url: preview?.feedUrl || url, name, channelIds, intervalMin: +intervalMin, startWith: +startWith, keywords } });
       toast.success(r.result.queued ? `Source added, ${r.result.queued} post${r.result.queued > 1 ? "s" : ""} queued` : `Source added. ${r.result.newItems} existing article${r.result.newItems === 1 ? "" : "s"} skipped, only new ones will be posted.`);
       setUrl(""); setPreview(null); setChannelIds([]); setKeywords(""); setName(""); setStartWith("0");
       onAdded();
@@ -67,8 +75,8 @@ function AddSource({ channels, onAdded }: { channels: Channel[]; onAdded: () => 
       </CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={fetchFeed} className="flex gap-2">
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/blog  or  https://example.com/feed.xml  or  …/feed.json" aria-label="Website or feed address" />
-          <Button type="submit" variant="outline" disabled={fetching || !url.trim()}><Search />{fetching ? "Fetching…" : "Fetch"}</Button>
+          <Input data-testid="source-url-input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/blog  or  https://example.com/feed.xml  or  …/feed.json" aria-label="Website or feed address" />
+          <Button type="submit" variant="outline" disabled={fetching || !url.trim()} data-testid="source-fetch-btn"><Search />{fetching ? "Fetching…" : "Fetch"}</Button>
         </form>
 
         {preview && (
@@ -109,7 +117,7 @@ function AddSource({ channels, onAdded }: { channels: Channel[]; onAdded: () => 
               </div>
             </div>
             <div className="grid gap-1.5"><Label>Post to</Label><ChannelPicker channels={channels} value={channelIds} onChange={setChannelIds} /></div>
-            <Button onClick={add} disabled={saving || !channelIds.length}><Plus />{saving ? "Adding…" : "Add source"}</Button>
+            <Button onClick={add} disabled={saving || !channelIds.length} data-testid="source-add-btn"><Plus />{saving ? "Adding…" : "Add source"}</Button>
           </div>
         )}
       </CardContent>
@@ -117,68 +125,45 @@ function AddSource({ channels, onAdded }: { channels: Channel[]; onAdded: () => 
   );
 }
 
-function SourceCard({ s, channels, reload }: { s: Source; channels: Channel[]; reload: () => Promise<void> }) {
+function SourceRow({ s, channels, reload }: { s: Source; channels: Channel[]; reload: () => Promise<void> }) {
   const [kw, setKw] = useState(s.keywords.join(", "));
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const patch = async (body: object, msg = "Saved") => {
     try { await api(`/sources/${s.id}`, { method: "PATCH", body }); toast.success(msg); await reload(); }
     catch (e) { toast.error((e as Error).message); }
   };
   const check = async () => {
     setBusy(true);
-    try { const r = await api(`/sources/${s.id}/check`, { method: "POST" }); toast.success(r.result.queued ? `${r.result.queued} new post${r.result.queued > 1 ? "s" : ""} queued` : "Checked. Nothing new."); }
+    try { const r = await api<{ result: SourceResult }>(`/sources/${s.id}/check`, { method: "POST" }); toast.success(r.result.queued ? `${r.result.queued} new post${r.result.queued > 1 ? "s" : ""} queued` : "Checked. Nothing new."); }
     catch (e) { toast.error((e as Error).message); }
     finally { setBusy(false); reload(); }
   };
   const remove = async () => {
-    try { const r = await api(`/sources/${s.id}`, { method: "DELETE" }); toast.success(`Source removed${r.cancelled ? ", waiting posts cancelled" : ""}`); reload(); }
+    try { const r = await api<{ cancelled: number }>(`/sources/${s.id}`, { method: "DELETE" }); toast.success(`Source removed${r.cancelled ? ", waiting posts cancelled" : ""}`); reload(); }
     catch (e) { toast.error((e as Error).message); }
   };
 
-  return (
-    <Card className={s.enabled ? "" : "opacity-70"}>
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-          <Rss className="size-4 shrink-0" />{s.name}
-          {!s.enabled && <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">paused</span>}
-        </CardTitle>
-        <CardDescription className="truncate"><a href={s.feedUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">{s.feedUrl}<ExternalLink className="size-3" /></a></CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-          <span>{s.lastCheckedAt ? `Checked ${fmt(s.lastCheckedAt)}` : "Not checked yet"}</span>
-          <span>{s.queued} waiting</span><span>{s.sent} posted</span><span>{s.itemsSeen} articles seen</span>
-        </div>
-        {s.lastError && <p className="text-sm text-destructive" role="alert">Last check failed: {s.lastError}</p>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-1.5"><Label>Check every</Label>
-            <Select value={String(s.intervalMin)} onValueChange={(v) => patch({ intervalMin: +v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{INTERVALS.map(([m, l]) => <SelectItem key={m} value={String(m)}>{l}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-1.5"><Label>Only articles mentioning</Label>
-            <Input value={kw} placeholder="empty = every article" onChange={(e) => setKw(e.target.value)} onBlur={() => kw !== s.keywords.join(", ") && patch({ keywords: kw })} /></div>
-        </div>
-        <div className="grid gap-1.5"><Label>Post to</Label>
-          <ChannelPicker channels={channels} value={s.channelIds} onChange={(ids) => ids.length ? patch({ channelIds: ids }) : toast.error("Keep at least one channel.")} /></div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={check} disabled={busy}><RefreshCw className={busy ? "animate-spin" : ""} />Check now</Button>
-          <Button size="sm" variant="outline" onClick={() => patch({ enabled: !s.enabled }, s.enabled ? "Source paused" : "Source resumed")}>{s.enabled ? "Pause" : "Resume"}</Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild><Button size="sm" variant="ghost" className="ml-auto text-destructive"><Trash2 />Remove</Button></AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Remove {s.name}?</AlertDialogTitle>
-                <AlertDialogDescription>The feed stops being checked and its {s.queued} waiting post{s.queued === 1 ? "" : "s"} will be cancelled. Posts already sent stay in your reports.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter><AlertDialogCancel>Keep</AlertDialogCancel><AlertDialogAction onClick={remove}>Remove source</AlertDialogAction></AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </CardContent>
-    </Card>
-  );
+  return <>
+    <TableRow data-testid={`source-row-${s.id}`} className={!s.enabled ? "text-muted-foreground" : undefined}>
+      <TableCell><div className="flex min-w-56 items-center gap-3.5"><span className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-muted text-muted-foreground"><Rss className="size-4" /></span><span className="min-w-0"><span className="block truncate text-sm font-medium leading-snug text-foreground">{s.name || "-"}</span><a href={s.feedUrl} target="_blank" rel="noreferrer" title={s.feedUrl} className="mt-0.5 flex max-w-60 items-center gap-1 truncate font-mono text-xs text-muted-foreground/80 hover:text-foreground">{s.feedUrl || "-"}<ExternalLink className="size-3 shrink-0" /></a><span className="block font-mono text-[10px] text-muted-foreground/70">#{s.id}</span></span></div></TableCell>
+      <TableCell><Badge variant="secondary">Feed</Badge></TableCell>
+      <TableCell className="whitespace-nowrap tabular-nums"><span className="block font-medium">{s.itemsSeen}</span><span className="text-xs text-muted-foreground">{s.queued} queued · {s.sent} sent</span></TableCell>
+      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{s.lastCheckedAt ? fmt(s.lastCheckedAt) : "-"}</TableCell>
+      <TableCell><div className="flex items-center gap-2"><Switch checked={s.enabled} onCheckedChange={(enabled) => patch({ enabled }, enabled ? "Source resumed" : "Source paused")} aria-label={`${s.enabled ? "Pause" : "Resume"} ${s.name}`} /><span className="text-xs text-muted-foreground">{s.enabled ? "Active" : "Paused"}</span></div></TableCell>
+      <TableCell className="text-right"><div className="flex items-center justify-end gap-1"><Button type="button" size="sm" variant="ghost" className="h-8 gap-1.5 text-muted-foreground" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} aria-label={`${expanded ? "Hide" : "Manage"} ${s.name}`}><Settings2 className="size-4" /><span className="hidden lg:inline">Manage</span><ChevronDown className={`size-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} /></Button><DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-foreground" aria-label={`Actions for ${s.name}`}><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem disabled={busy} onSelect={check}><RefreshCw className={busy ? "animate-spin" : ""} />Check now</DropdownMenuItem><DropdownMenuItem onSelect={() => patch({ enabled: !s.enabled }, s.enabled ? "Source paused" : "Source resumed")}>{s.enabled ? "Pause source" : "Resume source"}</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={() => setConfirmRemove(true)}><Trash2 />Remove source</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></TableCell>
+    </TableRow>
+    {expanded && <TableRow className="hover:bg-transparent"><TableCell colSpan={6} className="bg-muted/10">
+      <div className="grid gap-4 p-1 sm:grid-cols-2">
+        <div className="grid gap-1.5"><Label>Check every</Label><Select value={String(s.intervalMin)} onValueChange={(v) => patch({ intervalMin: +v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{INTERVALS.map(([m, l]) => <SelectItem key={m} value={String(m)}>{l}</SelectItem>)}</SelectContent></Select></div>
+        <div className="grid gap-1.5"><Label>Only articles mentioning</Label><Input value={kw} placeholder="empty = every article" onChange={(e) => setKw(e.target.value)} onBlur={() => kw !== s.keywords.join(", ") && patch({ keywords: kw })} /></div>
+        <div className="grid gap-1.5 sm:col-span-2"><Label>Post to</Label><ChannelPicker channels={channels} value={s.channelIds} onChange={(ids) => ids.length ? patch({ channelIds: ids }) : toast.error("Keep at least one channel.")} /></div>
+        {s.lastError && <p className="text-sm text-destructive sm:col-span-2" role="alert">Last check failed: {s.lastError}</p>}
+      </div>
+    </TableCell></TableRow>}
+    <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove {s.name}?</AlertDialogTitle><AlertDialogDescription>The feed stops being checked and its {s.queued} waiting post{s.queued === 1 ? "" : "s"} will be cancelled. Posts already sent stay in your reports.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep</AlertDialogCancel><AlertDialogAction onClick={remove}>Remove source</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+  </>;
 }
 
 export default function SourcesPage({ channels }: Ctx) {
@@ -190,10 +175,18 @@ export default function SourcesPage({ channels }: Ctx) {
 
   return (
     <div className="space-y-6">
+      <PageHeader title="Content sources" description="Websites and RSS, Atom or JSON feeds that PostVolley watches for new articles to auto-post." />
       <AddSource channels={channels} onAdded={load} />
-      {sources === null ? <p className="text-sm text-muted-foreground">Loading…</p>
-        : sources.length === 0 ? <Card className="py-6"><CardContent className="text-sm text-muted-foreground">No sources yet. Add a website or feed above.</CardContent></Card>
-        : <div className="grid gap-4 lg:grid-cols-2">{sources.map((s) => <SourceCard key={s.id} s={s} channels={channels} reload={load} />)}</div>}
+      <DataTableShell rows={sources ?? []} loading={sources === null} testId="sources-table">
+        {(pageSources) => <Table>
+          <TableHeader><TableRow><TableHead>Source</TableHead><TableHead>Type</TableHead><TableHead>Items</TableHead><TableHead>Last synced</TableHead><TableHead>Status</TableHead><TableHead className="w-12 text-right">Actions</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {sources === null && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading sources…</TableCell></TableRow>}
+            {sources?.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground" data-testid="sources-empty">No sources yet. Add a website or feed above.</TableCell></TableRow>}
+            {pageSources.map((s) => <SourceRow key={s.id} s={s} channels={channels} reload={load} />)}
+          </TableBody>
+        </Table>}
+      </DataTableShell>
     </div>
   );
 }

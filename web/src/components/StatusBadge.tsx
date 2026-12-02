@@ -2,19 +2,19 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const TONE: Record<string, string> = {
-  sent: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  ready: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  sent: "border-success/30 bg-success/10 text-success",
+  ready: "border-success/30 bg-success/10 text-success",
   queued: "border-primary/30 bg-primary/10 text-primary",
   sending: "border-primary/30 bg-primary/10 text-primary",
-  held: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  cooling: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  outside_window: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  cap_reached: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  retry: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  rate_limited: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  held: "border-warning/30 bg-warning/10 text-warning",
+  cooling: "border-warning/30 bg-warning/10 text-warning",
+  outside_window: "border-warning/30 bg-warning/10 text-warning",
+  cap_reached: "border-warning/30 bg-warning/10 text-warning",
+  retry: "border-warning/30 bg-warning/10 text-warning",
+  rate_limited: "border-warning/30 bg-warning/10 text-warning",
   needs_reauth: "border-destructive/40 bg-destructive/10 text-destructive",
-  expiring: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  ok: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  expiring: "border-warning/30 bg-warning/10 text-warning",
+  ok: "border-success/30 bg-success/10 text-success",
   failed: "border-destructive/40 bg-destructive/10 text-destructive",
 };
 

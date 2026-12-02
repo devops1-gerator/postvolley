@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -28,14 +29,14 @@ function ChannelCard({ c, tz, refresh }: { c: Channel; tz: string; refresh: () =
   };
   const test = async () => {
     try {
-      const r = await api(`/channels/${c.id}/test`, { method: "POST" });
+      const r = await api<{ checkedOnly?: boolean; detail?: string }>(`/channels/${c.id}/test`, { method: "POST" });
       toast.success(r.checkedOnly ? `Connection works. ${r.detail}` : "Test message sent");
     } catch (e) { toast.error((e as Error).message); }
     refresh();
   };
   const check = async () => {
     setChecking(true);
-    try { const r = await api(`/channels/${c.id}/check`, { method: "POST" }); r.ok ? toast.success(r.detail) : toast.warning(r.detail); }
+    try { const r = await api<{ ok: boolean; detail: string }>(`/channels/${c.id}/check`, { method: "POST" }); r.ok ? toast.success(r.detail) : toast.warning(r.detail); }
     catch (e) { toast.error((e as Error).message); } finally { setChecking(false); refresh(); }
   };
   const remove = async () => { await api(`/channels/${c.id}`, { method: "DELETE" }); toast.success("Channel removed"); refresh(); };
@@ -47,7 +48,7 @@ function ChannelCard({ c, tz, refresh }: { c: Channel; tz: string; refresh: () =
     : c.tokenExpiresAt ? `Login expires ${fmt(c.tokenExpiresAt)}` : c.tokenCheckedAt ? "Login does not expire (checked " + fmt(c.tokenCheckedAt) + ")" : null;
 
   return (
-    <Card data-testid="channel-card" data-platform={c.platform}>
+    <Card data-testid="channel-card" data-platform={c.platform} className="transition-colors hover:border-foreground/15">
       <CardHeader>
         <div className="flex flex-wrap items-center gap-3">
           <PlatformIcon platform={c.platform} className="size-6 text-xs" />
@@ -57,7 +58,7 @@ function ChannelCard({ c, tz, refresh }: { c: Channel; tz: string; refresh: () =
           {c.platform !== "telegram" && <StatusBadge status={c.tokenStatus} />}
           <div className="flex-1" />
           <Label className="flex items-center gap-2 font-normal">
-            <Checkbox checked={c.enabled} onCheckedChange={(v) => patch({ enabled: !!v })} />Enabled
+            <Switch checked={c.enabled} onCheckedChange={(v) => patch({ enabled: v })} data-testid={`channel-enabled-switch-${c.id}`} />Enabled
           </Label>
           {c.platform === "telegram"
             ? <Button size="sm" variant="outline" onClick={test}><Send />Send test</Button>
@@ -88,7 +89,7 @@ function ChannelCard({ c, tz, refresh }: { c: Channel; tz: string; refresh: () =
         <div className="grid gap-1.5"><Label>Carries</Label>
           <div className="flex flex-wrap gap-2">
             {Object.entries(TYPES).filter(([id]) => +id !== 6).map(([id, name]) => ( // Articles come from Sources, which pick their own channels
-              <Button key={id} size="sm" variant={c.postTypes.includes(+id) ? "default" : "outline"} onClick={() => toggleType(+id)}>{name}</Button>
+              <Button key={id} size="sm" variant={c.postTypes.includes(+id) ? "secondary" : "outline"} className="rounded-md" onClick={() => toggleType(+id)}>{name}</Button>
             ))}
           </div>
         </div>
@@ -164,7 +165,7 @@ function AddChannel({ refresh }: { refresh: () => Promise<void> }) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setF((x) => (x.name === "" ? { ...x, name: DEFAULT_NAME[platform] } : x)); }}>
-      <DialogTrigger asChild><Button><Plus />Add channel</Button></DialogTrigger>
+      <DialogTrigger asChild><Button className="rounded-md" data-testid="add-channel-btn"><Plus />Add channel</Button></DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
@@ -187,7 +188,7 @@ function AddChannel({ refresh }: { refresh: () => Promise<void> }) {
           </div>
 
           {platform === "instagram" && setup && !setup.publicBaseIsHttps && (
-            <Alert className="border-amber-500/40 text-amber-800 dark:text-amber-300"><TriangleAlert />
+            <Alert className="border-warning/30 bg-warning/10 text-warning"><TriangleAlert />
               <AlertDescription className="text-inherit">Instagram fetches pictures from a public https address. Set PUBLIC_BASE_URL on the server to its public address before posting, or posts will fail with a setup error.</AlertDescription></Alert>
           )}
           {meta && setup && !setup.metaApp && (
@@ -206,7 +207,7 @@ function AddChannel({ refresh }: { refresh: () => Promise<void> }) {
               <div className="flex gap-2"><Input required type="password" autoComplete="off" value={f.userToken} placeholder="EAAB…" onChange={(e) => { set("userToken")(e.target.value); setPages(null); }} />
                 <Button type="button" variant="outline" disabled={busy || !f.userToken} onClick={lookup}>Find pages</Button></div></div>
             {pages && pages.length === 0 && (
-              <div className="grid gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="meta-nopages">
+              <div className="grid gap-1.5 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning" data-testid="meta-nopages">
                 <p>{hint || "No Pages found for this token."}</p>
                 <Label>Page ID (optional)</Label>
                 <Input value={manualPage} inputMode="numeric" placeholder="e.g. 104787992333235" onChange={(e) => setManualPage(e.target.value)} />
@@ -253,7 +254,7 @@ function AddChannel({ refresh }: { refresh: () => Promise<void> }) {
                 ))}
               </div>
             )}
-            {waChannels && waChannels.length === 0 && waHint && <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="wa-hint">{waHint}</p>}
+            {waChannels && waChannels.length === 0 && waHint && <p className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning" data-testid="wa-hint">{waHint}</p>}
           </>)}
 
           {platform === "vk" && (<>
@@ -263,7 +264,7 @@ function AddChannel({ refresh }: { refresh: () => Promise<void> }) {
           </>)}
 
           {platform === "x" && (<>
-            <Alert className="border-amber-500/40 text-amber-800 dark:text-amber-300" data-testid="x-cost"><TriangleAlert />
+            <Alert className="border-warning/30 bg-warning/10 text-warning" data-testid="x-cost"><TriangleAlert />
               <AlertDescription className="text-inherit">X charges for every post: about $0.20 when the post contains a link (all of ours do), about $0.015 without. Six posts a day is roughly $36 a month. The daily cap starts at 6; raise it only on purpose, and set a spending limit in the X Developer Console.</AlertDescription></Alert>
             <div className="grid gap-1.5"><Label>API key</Label><Input required type="password" autoComplete="off" value={f.apiKey} onChange={(e) => set("apiKey")(e.target.value)} /></div>
             <div className="grid gap-1.5"><Label>API key secret</Label><Input required type="password" autoComplete="off" value={f.apiSecret} onChange={(e) => set("apiSecret")(e.target.value)} /></div>
@@ -282,11 +283,8 @@ function AddChannel({ refresh }: { refresh: () => Promise<void> }) {
 export default function Channels({ state, channels, refresh }: Ctx) {
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground">Where your posts go. Each channel has its own cap, spacing and posting hours.</p>
-        <AddChannel refresh={refresh} />
-      </div>
-      {channels.length === 0 && <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">No channels yet.</CardContent></Card>}
+      <PageHeader title="Connected channels" description="Where your posts go. Each channel has its own cap, spacing and posting hours." actions={<AddChannel refresh={refresh} />} />
+      {channels.length === 0 && <Card className="border-dashed"><CardContent className="py-10 text-center text-sm text-muted-foreground" data-testid="channels-page-empty">No channels yet. Add Telegram, X, LinkedIn or Instagram to start auto-posting.</CardContent></Card>}
       {channels.map((c) => <ChannelCard key={c.id + ":" + c.dailyCap + c.minGapMin + c.windows.join()} c={c} tz={state.settings.timezone} refresh={refresh} />)}
     </div>
   );

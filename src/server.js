@@ -286,7 +286,9 @@ const jobAction = {
   // held -> approved & queued. reason="approved" lets the claims check pass at send time.
   approve: (id) => db.prepare("UPDATE post_jobs SET status='queued', reason='approved' WHERE id=? AND status IN ('held','skipped','failed','cancelled')").run(id),
   retry: (id) => db.prepare("UPDATE post_jobs SET status='queued', attempts=0, last_error=NULL, scheduled_at=? WHERE id=? AND status IN ('failed','skipped','cancelled')").run(iso(), id),
+  hold: (id) => db.prepare("UPDATE post_jobs SET status='held', reason='manual' WHERE id=? AND status='queued'").run(id),
   skip: (id) => db.prepare("UPDATE post_jobs SET status='skipped', reason='manual' WHERE id=? AND status IN ('queued','held')").run(id),
+  cancel: (id) => db.prepare("UPDATE post_jobs SET status='cancelled', reason='manual' WHERE id=? AND status IN ('queued','held','failed')").run(id),
   "post-now": (id) => db.prepare("UPDATE post_jobs SET status='queued', force=1, reason=CASE WHEN status='held' THEN 'approved' ELSE reason END, scheduled_at=? WHERE id=? AND status IN ('queued','held','failed','skipped')").run(iso(), id),
 };
 app.post("/api/jobs/:id/:action", wrap(async (req, res) => {
@@ -294,7 +296,8 @@ app.post("/api/jobs/:id/:action", wrap(async (req, res) => {
   if (!fn) throw bad("unknown action");
   const r = fn(req.params.id);
   if (!Number(r.changes)) throw bad("job is not in a state that allows this", 409);
-  if (req.params.action === "skip") logDecision(Number(req.params.id), "skipped", "skipped by admin");
+  const decisions = { hold: ["held", "held by admin"], skip: ["skipped", "skipped by admin"], cancel: ["cancelled", "cancelled by admin"] };
+  if (decisions[req.params.action]) logDecision(Number(req.params.id), ...decisions[req.params.action]);
   scheduler.replanAll();
   if (req.params.action === "post-now") await scheduler.runDispatch();
   res.json({ ok: true, job: publicJob(db.prepare(`${jobSelect} WHERE j.id=?`).get(req.params.id)) });
@@ -487,6 +490,9 @@ app.post("/api/sources/:id/check", ADMIN, wrap(async (req, res) => {
 
 app.post("/api/ingest-now", ADMIN, wrap(async (req, res) => res.json(await scheduler.runIngest())));
 app.post("/api/pause", ADMIN, wrap((req, res) => res.json(saveSettings({ paused: !!req.body?.paused }))));
+
+// Client-side dashboard routes need the app shell on a direct visit or reload.
+app.get(/^\/dashboard(?:\/[^/]+)?\/?$/, (req, res) => res.sendFile(path.join(__dirname, "..", "public", "index.html")));
 
 app.use((err, req, res, next) => res.status(err.status >= 400 && err.status < 500 ? err.status : 500).json({ error: err.status === 413 ? "That upload is too big." : err.message })); // eslint-disable-line
 

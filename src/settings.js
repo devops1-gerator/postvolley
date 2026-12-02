@@ -18,6 +18,7 @@ const DEFAULT_RESTRICTED_WORDS = ["cure", "cures", "cured", "guarantee", "guaran
 const DEFAULTS = {
   appName: "PostVolley", // the dashboard's own name (sidebar, sign-in page, browser tab); brandName below is what your posts say
   brandName: "Your brand", // shown in previews and on the "View on ..." button
+  accentColor: "#2563EB",
   postTypes: DEFAULT_POST_TYPES,
   restrictedWords: DEFAULT_RESTRICTED_WORDS,
   timezone: "UTC",
@@ -58,6 +59,7 @@ function cleanSetting(key, v) {
   if (key === "hashtagsBase") return (Array.isArray(v) ? v : []).map((t) => String(t).trim().replace(/^#/, "").replace(/[^\p{L}\p{N}_]/gu, "")).filter(Boolean).slice(0, 10);
   if (key === "appName") return String(v || "").trim().slice(0, 40) || DEFAULTS.appName;
   if (key === "brandName") return String(v || "").trim().slice(0, 60) || DEFAULTS.brandName;
+  if (key === "accentColor") return /^#[\da-f]{6}$/i.test(String(v || "")) ? String(v).toUpperCase() : DEFAULTS.accentColor;
   return v;
 }
 

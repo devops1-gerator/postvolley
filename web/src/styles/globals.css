@@ -22,6 +22,8 @@
   --accent-foreground: hsl(222 47% 11%);
   --destructive: hsl(0 72% 51%);
   --destructive-foreground: hsl(0 0% 100%);
+  --success: hsl(142 62% 30%);
+  --warning: hsl(32 88% 36%);
   --border: hsl(220 13% 90%);
   --input: hsl(220 13% 90%);
   --radius: 0.625rem;
@@ -62,6 +64,8 @@
   --accent-foreground: hsl(220 14% 93%);
   --destructive: hsl(0 84% 60%);
   --destructive-foreground: hsl(0 0% 100%);
+  --success: hsl(142 58% 62%);
+  --warning: hsl(42 92% 66%);
   --border: hsl(225 6% 24%);
   --input: hsl(225 6% 26%);
   --ring: hsl(217 91% 60%);
@@ -101,6 +105,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

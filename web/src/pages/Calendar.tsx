@@ -10,6 +10,8 @@ import { PostDrawer } from "@/components/PostDrawer";
 import { api } from "@/api";
 import { addDays, addMonths, dayInTz, dayLabel, timeIn, weekStart } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { snappy } from "@/lib/motion";
 import { TYPES, type CalendarData, type CalItem, type Source } from "@/types";
 import type { Ctx } from "@/App";
 
@@ -77,27 +79,25 @@ export default function CalendarPage({ state, channels, refresh, onList }: Ctx &
     const pct = cap ? Math.min(100, (used / cap) * 100) : 0;
     const isToday = day === today;
     return (
-      <div className={cn("space-y-1.5", compact ? "" : "border-b p-2.5")}>
+      <div className={cn("space-y-1.5", compact ? "p-2.5" : "border-b p-2.5")}>
         <div className="flex items-center justify-between">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">{dayLabel(day, { weekday: "short" })}</span>
-            <span className={cn("grid size-6 place-items-center rounded-full text-sm font-semibold", isToday && "bg-primary text-primary-foreground")}>{dayLabel(day, { day: "numeric" })}</span>
-          </div>
-          {cap > 0 && <span className={cn("text-xs tabular-nums", used >= cap ? "font-semibold text-amber-600 dark:text-amber-400" : "text-muted-foreground")} title={u.map((c) => `${c.name}: ${c.sent} sent, ${c.planned} planned of ${c.cap}`).join("\n")}>{used}/{cap}{used >= cap ? " full" : ""}</span>}
+          <span className={cn("grid size-7 place-items-center rounded-full text-xs font-medium tabular-nums", isToday && "bg-primary text-primary-foreground font-semibold")}>{dayLabel(day, { day: "numeric" })}</span>
+          {cap > 0 && <span className={cn("text-xs tabular-nums", used >= cap ? "font-semibold text-warning" : "text-muted-foreground")} title={u.map((c) => `${c.name}: ${c.sent} sent, ${c.planned} planned of ${c.cap}`).join("\n")}>{used}/{cap}{used >= cap ? " full" : ""}</span>}
         </div>
-        {cap > 0 && <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", used >= cap ? "bg-amber-500" : "bg-primary")} style={{ width: `${pct}%` }} /></div>}
+        {cap > 0 && <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", used >= cap ? "bg-warning" : "bg-primary")} style={{ width: `${pct}%` }} /></div>}
       </div>
     );
   };
 
-  const Cards = ({ day }: { day: string }) => (
-    <div className="space-y-2 p-2">
-      {(byDay[day] ?? []).map((i) => (
+  const Cards = ({ day, compact = false }: { day: string; compact?: boolean }) => (
+    <div className={cn("space-y-1.5", compact ? "p-1.5" : "p-2")}>
+      {(byDay[day] ?? []).slice(0, compact ? 2 : undefined).map((i) => (
         <PostCard key={i.id} item={i} tz={tz} active={i.id === openId} dragging={i.id === dragId}
           onOpen={() => setOpenId(i.id)} onDragStart={() => setDragId(i.id)} onDragEnd={() => { setDragId(null); setOverDay(null); }}
           onDropOnCard={dragId ? () => dropOnCard(i) : undefined} />
       ))}
-      {!(byDay[day] ?? []).length && <p className="py-6 text-center text-xs text-muted-foreground">{dragId && day >= today ? "Drop here" : "No posts"}</p>}
+      {(byDay[day] ?? []).length > (compact ? 2 : Infinity) && <button type="button" onClick={() => { setAnchor(day); setView("day"); }} className="pt-1 text-xs font-medium text-muted-foreground hover:text-foreground">+{(byDay[day] ?? []).length - 2} more</button>}
+      {!(byDay[day] ?? []).length && dragId && day >= today && <p className="py-2 text-center text-xs text-muted-foreground">Drop here</p>}
     </div>
   );
 
@@ -114,7 +114,9 @@ export default function CalendarPage({ state, channels, refresh, onList }: Ctx &
         </div>
         <h2 className="mr-2 text-base font-semibold" data-testid="range-title">{title}</h2>
         <Tabs value={view} onValueChange={(v) => setView(v as View)}>
-          <TabsList><TabsTrigger value="day">Day</TabsTrigger><TabsTrigger value="week">Week</TabsTrigger><TabsTrigger value="month">Month</TabsTrigger></TabsList>
+          <TabsList className="h-9 w-max gap-0.5 rounded-md bg-muted/70 p-1">
+            {(["day", "week", "month"] as const).map((v) => <TabsTrigger key={v} value={v} className="relative h-7 rounded-md border-0 px-3 text-xs capitalize text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none">{view === v && <motion.span layoutId="calendar-view-tab-pill" transition={snappy} className="absolute inset-0 rounded-md border border-border bg-background" />}<span className="relative">{v}</span></TabsTrigger>)}
+          </TabsList>
         </Tabs>
         <div className="flex-1" />
         <Button size="sm" variant="outline" onClick={onList}><List />List</Button>
@@ -139,7 +141,7 @@ export default function CalendarPage({ state, channels, refresh, onList }: Ctx &
       <p className="text-xs text-muted-foreground">Times are in {tz}. Drag a planned post onto another day to take its first free slot, or onto another post to take that time. A moved post stays fixed until you let the scheduler choose again.</p>
 
       {data && (data.unplanned.held > 0 || data.unplanned.noSlot > 0) && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+        <div className="flex items-center gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
           <TriangleAlert className="size-4 shrink-0" />
           {data.unplanned.held > 0 && <span>{data.unplanned.held} held post{data.unplanned.held > 1 ? "s" : ""} waiting for your approval (Dashboard → Held).</span>}
           {data.unplanned.noSlot > 0 && <span>{data.unplanned.noSlot} post{data.unplanned.noSlot > 1 ? "s have" : " has"} no free slot in the next 30 days.</span>}
@@ -149,14 +151,17 @@ export default function CalendarPage({ state, channels, refresh, onList }: Ctx &
       {/* day + week */}
       {view !== "month" && (
         <div className="overflow-x-auto pb-2">
-          <div className={cn("grid gap-2", view === "week" ? "min-w-[1020px] grid-cols-7" : "max-w-xl grid-cols-1")}>
+          <div className={cn("overflow-hidden rounded-xl border border-border bg-card", view === "week" ? "min-w-[1020px]" : "max-w-xl")}>
+          {view === "week" && <div className="grid grid-cols-7 border-b border-border bg-muted/30">{dayCols.map((day) => <div key={day} className="py-2.5 text-center text-xs font-medium text-muted-foreground">{dayLabel(day, { weekday: "short" })}</div>)}</div>}
+          <div className={cn("grid", view === "week" ? "grid-cols-7" : "grid-cols-1")}>
             {dayCols.map((day) => (
-              <Card key={day} data-testid="day-col" data-day={day} {...dayProps(day)}
-                className={cn("min-h-64 gap-0 py-0 transition", day === today && "ring-1 ring-primary/40", overDay === day && "bg-primary/5 ring-2 ring-primary")}>
-                <DayHeader day={day} />
+              <div key={day} data-testid="day-col" data-day={day} {...dayProps(day)}
+                className={cn("min-w-0", view === "week" ? "min-h-[520px] border-r border-border last:border-r-0" : "min-h-64", overDay === day && "bg-primary/5")}>
+                <DayHeader day={day} compact={view === "week"} />
                 <Cards day={day} />
-              </Card>
+              </div>
             ))}
+          </div>
           </div>
         </div>
       )}
@@ -164,26 +169,22 @@ export default function CalendarPage({ state, channels, refresh, onList }: Ctx &
       {/* month */}
       {view === "month" && (
         <div className="overflow-x-auto pb-2">
-          <div className="grid min-w-[900px] grid-cols-7 gap-1.5">
-            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="px-1 text-xs font-medium text-muted-foreground">{d}</div>)}
+          <div className="min-w-[900px] overflow-hidden rounded-xl border border-border bg-card">
+          <div className="grid grid-cols-7 border-b border-border bg-muted/30">
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="py-2.5 text-center text-xs font-medium text-muted-foreground">{d}</div>)}
+          </div>
+          <div className="grid grid-cols-7">
             {Array.from({ length: 42 }, (_, i) => addDays(range.from, i)).map((day) => {
-              const list = byDay[day] ?? [];
               const inMonth = day.slice(0, 7) === anchor.slice(0, 7);
               return (
-                <Card key={day} data-testid="month-cell" data-day={day} {...dayProps(day)} onClick={() => { setAnchor(day); setView("day"); }}
-                  className={cn("min-h-28 cursor-pointer gap-0 p-2 py-2 transition hover:border-primary/50", !inMonth && "opacity-50", day === today && "ring-1 ring-primary/40", overDay === day && "ring-2 ring-primary")}>
+                <div key={day} data-testid="month-cell" data-day={day} {...dayProps(day)} onClick={() => { setAnchor(day); setView("day"); }}
+                  className={cn("min-h-[120px] min-w-0 cursor-pointer border-r border-b border-border p-1.5 transition hover:bg-muted/30 [&:nth-child(7n)]:border-r-0", !inMonth && "text-muted-foreground/40", overDay === day && "bg-primary/5")}>
                   <DayHeader day={day} compact />
-                  <div className="mt-1.5 space-y-1">
-                    {list.slice(0, 3).map((i) => (
-                      <div key={i.id} className={cn("truncate rounded border-l-2 bg-muted/60 px-1.5 py-0.5 text-[10px]", i.status === "sent" ? "border-l-emerald-500" : "border-l-primary")}>
-                        <span className="font-semibold">{timeIn(i.at, tz)}</span> {i.listing.title}
-                      </div>
-                    ))}
-                    {list.length > 3 && <div className="text-[10px] text-muted-foreground">+{list.length - 3} more</div>}
-                  </div>
-                </Card>
+                  <Cards day={day} compact />
+                </div>
               );
             })}
+          </div>
           </div>
         </div>
       )}

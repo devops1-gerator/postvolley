@@ -50,7 +50,7 @@ export function PostDrawer({ item, tz, onClose, onChanged }: { item: CalItem | n
                 <span>· {item.status === "sent" ? "Sent" : "Planned"} {dayLabel(item.day, { weekday: "short", month: "short", day: "numeric" })}, {timeIn(item.at, tz)}</span>
               </div>
               {item.pinned && <p className="flex items-center gap-1.5 text-xs text-primary"><Pin className="size-3" />Time fixed by hand. The scheduler won't move it.</p>}
-              {item.movedFrom && <p className="text-xs text-amber-700 dark:text-amber-400">It was queued for {dayLabel(item.movedFrom, { month: "short", day: "numeric" })} but didn't go out then (daily cap, posting hours, or posting was paused), so it moved forward.</p>}
+              {item.movedFrom && <p className="text-xs text-warning">It was queued for {dayLabel(item.movedFrom, { month: "short", day: "numeric" })} but didn't go out then (daily cap, posting hours, or posting was paused), so it moved forward.</p>}
 
               <TelegramPreview data={preview} />
 

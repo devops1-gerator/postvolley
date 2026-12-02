@@ -38,9 +38,9 @@ export function LimitsPanel({ limits, tz }: { limits: Limits[]; tz: string }) {
                 <div>
                   <div className="flex items-baseline justify-between">
                     <span className="text-2xl font-semibold tabular-nums">{c.sentToday}<span className="text-base font-normal text-muted-foreground"> / {c.cap}</span></span>
-                    <span className={cn("text-sm", full ? "font-medium text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>{full ? "Daily cap reached" : `${c.remaining} left today`}</span>
+                    <span className={cn("text-sm", full ? "font-medium text-warning" : "text-muted-foreground")}>{full ? "Daily cap reached" : `${c.remaining} left today`}</span>
                   </div>
-                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", full ? "bg-amber-500" : "bg-primary")} style={{ width: `${pct}%` }} /></div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", full ? "bg-warning" : "bg-primary")} style={{ width: `${pct}%` }} /></div>
                 </div>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                   <dt className="text-muted-foreground">Planned today</dt><dd>{c.plannedToday} post{c.plannedToday === 1 ? "" : "s"}</dd>

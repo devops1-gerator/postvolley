@@ -1,10 +1,13 @@
 // Post type names and the brand name live in Settings; App copies them in here whenever the settings load, so every page can read them.
+import { setTimeZone } from "@/api";
+
 export const TYPES: Record<number, string> = {};
 export const BRAND = { name: "Your brand" };
 export function applySettings(s: Settings) {
   for (const k of Object.keys(TYPES)) delete TYPES[+k];
   for (const t of s.postTypes) TYPES[t.id] = t.label;
   BRAND.name = s.brandName;
+  setTimeZone(s.timezone);
 }
 
 export type ChannelStatus = { state: string; sentToday: number; cap: number; gapLeftSec?: number };
@@ -12,7 +15,7 @@ export type Platform = "telegram" | "facebook" | "instagram" | "linkedin" | "wha
 export type Channel = {
   id: number; platform: Platform; platformLabel: string; targetLabel: string; name: string; chatId: string; botUsername: string; postTypes: number[]; dailyCap: number; minGapMin: number;
   windows: string[]; enabled: boolean; lastError: string | null; status: ChannelStatus;
-  tokenStatus: "ok" | "expiring" | "needs_reauth"; tokenExpiresAt: string | null; tokenCheckedAt: string | null; config: Record<string, unknown>;
+  tokenStatus: "ok" | "expiring" | "needs_reauth"; tokenExpiresAt: string | null; tokenCheckedAt: string | null; config: { demo?: boolean } & Record<string, unknown>;
 };
 export type PlatformInfo = {
   id: Platform; label: string; targetLabel: string; defaults: { dailyCap: number; minGapMin: number; windows: string[] };
@@ -24,6 +27,7 @@ export type MetaPage = { id: string; name: string; igUserId: string | null; igUs
 export type Brand = { name: string; logo: string; custom: boolean };
 export type Settings = {
   appName: string;
+  accentColor: string;
   timezone: string; currency: string; paused: boolean; requireImage: boolean; maxQueueAgeHours: number;
   maxAttempts: number; claimsAction: string; hashtagsBase: string[];
   brandName: string; restrictedWords: string[]; postTypes: PostType[];
@@ -33,8 +37,11 @@ export type AppState = {
   now: string; settings: Settings; counts: Record<string, number>; feedConfigured: boolean;
   lastSync: { at: string; ok: boolean; error?: string; count?: number } | null;
 };
+export const JOB_STATUSES = ["queued", "held", "sent", "failed", "skipped", "cancelled"] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+export type JobAction = "post-now" | "approve" | "retry" | "skip" | "hold" | "cancel";
 export type Job = {
-  id: number; status: string; reason: string | null; scheduledAt: string; plannedAt: string | null; pinned: boolean; sentAt: string | null; attempts: number;
+  id: number; status: JobStatus; reason: string | null; scheduledAt: string; plannedAt: string | null; pinned: boolean; sentAt: string | null; attempts: number;
   lastError: string | null; postUrl: string | null; channelId: number; channelName: string; channelPlatform: Platform; listingId: number;
   listing: { postType: number; title: string; url: string; imageUrl: string | null; businessName: string; status: number; sourceId: number | null };
 };
