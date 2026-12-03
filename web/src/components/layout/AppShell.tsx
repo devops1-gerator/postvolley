@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronsUpDown, LogOut, Moon, Pause, Play, Sun, Send } from "lucide-react";
+import { ChevronsUpDown, LogOut, Moon, Pause, Play, Sun } from "lucide-react";
 import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroupLabel } from "@/components/ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -25,10 +25,8 @@ function Avatar({ me, className }: { me: Me; className?: string }) {
 
 function BrandMark({ brand }: { brand: Brand }) {
   return (
-    <SidebarHeader>
-      <div className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary text-primary-foreground" data-testid="brand-mark">
-        {brand.custom ? <img src={assetUrl(brand.logo)} alt="" className="size-6 object-contain" /> : <Send className="size-4 -rotate-12" />}
-      </div>
+    <SidebarHeader className="group-data-[state=collapsed]/sidebar:justify-center group-data-[state=collapsed]/sidebar:px-0">
+      <img src={assetUrl(brand.logo)} alt="" className="size-8 shrink-0 rounded-xl object-contain" data-testid="brand-mark" />
       <div className="min-w-0 leading-tight group-data-[state=collapsed]/sidebar:hidden">
         <div className="truncate text-sm font-semibold text-sidebar-foreground">{brand.name || "PostVolley"}</div>
         <div className="text-xs text-muted-foreground">Social auto-poster</div>
@@ -87,7 +85,7 @@ function SidebarFooterCard({ me, state, onSignOut }: Pick<ShellProps, "me" | "st
           <button className="flex w-full items-center gap-2.5 rounded-xl border border-sidebar-border bg-background/60 p-2 text-left transition-colors hover:bg-background group-data-[state=collapsed]/sidebar:justify-center group-data-[state=collapsed]/sidebar:border-transparent group-data-[state=collapsed]/sidebar:bg-transparent group-data-[state=collapsed]/sidebar:p-0.5" data-testid="sidebar-user-card">
             <Avatar me={me} />
             <span className="min-w-0 flex-1 leading-tight group-data-[state=collapsed]/sidebar:hidden">
-              <span className="block truncate text-sm font-medium text-foreground">{me.name || "Sovan Kandar"}</span>
+              <span className="block truncate text-sm font-medium text-foreground">{me.name || me.email}</span>
               <span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[me.role]}</span>
             </span>
             <ChevronsUpDown className="size-4 text-muted-foreground group-data-[state=collapsed]/sidebar:hidden" />
@@ -150,7 +148,7 @@ function TopHeader(p: ShellProps) {
           <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel className="flex items-center gap-2.5 font-normal">
               <Avatar me={p.me} />
-              <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-medium">{p.me.name || "Sovan Kandar"}</span><span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[p.me.role]} · {p.me.email}</span></span>
+              <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-medium">{p.me.name || p.me.email}</span><span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[p.me.role]}{p.me.name ? ` · ${p.me.email}` : ""}</span></span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={p.onSignOut} data-testid="header-signout"><LogOut />Sign out</DropdownMenuItem>
